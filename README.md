@@ -3,7 +3,7 @@
 
 - 🔭 Building **functional** agentic AI systems that transform static knowledge bases into dynamic intelligence.
 - 🌱 Working with Gaussian Mixture Models & CNNs.
--  📫 Reach me at iamkaran158@gmail.com
+-  📫 Reach me at logxdx158@gmail.com
 - 💼 My Profile on [LinkedIn](https://linkedin.com/in/karan-deo/)
 
 <h3 align="left">Connect with me</h3>
