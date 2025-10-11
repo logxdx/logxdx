@@ -1,8 +1,8 @@
 <h1 align='center'>Hi there 👋, I am Karan Deo Burnwal</h1>
 <h2 align='center'>$4^{th}$ year Electrical Engineering UG at IITD !!</h2>
 
-- 🔭 I’m currently working on my personal AI assistant
-- 🌱 I’m currently learning Machine Learning, RAG & Agentic Workflows
+- 🔭 Building **functional** agentic AI systems that transform static knowledge bases into dynamic intelligence.
+- 🌱 Working with Gaussian Mixture Models & CNNs.
 -  📫 Reach me at iamkaran158@gmail.com
 - 💼 My Profile on [LinkedIn](https://linkedin.com/in/karan-deo/)
 
