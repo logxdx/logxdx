@@ -1,5 +1,5 @@
 <h1 align='center'>Hi there 👋, I am Karan Deo Burnwal</h1>
-<h2 align='center'>$4^{th}$ year Electrical Engineering UG at IITD !!</h2>
+<h2 align='center'> <em><b>Software</b></em> & <em><b>AI Engineer</b></em>, <em><b>mentor</b></em>, <em><b>student</b></em>, <em><b>minimalist</b></em> </h2>
 
 - 🔭 Building **functional** agentic AI systems that transform static knowledge bases into dynamic intelligence.
 - 🌱 Working with Gaussian Mixture Models & CNNs.
@@ -12,25 +12,14 @@
     <a href="https://www.instagram.com/_orphic.snaps_/" target="blank"><img align="center" src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/instagram.svg" alt="Karan Deo Burnwal" height="30" width="40" /></a>
 </div>
 
-<h3 align="left">Currently Working with languages</h3>
-<div align="center">
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/c/c-original.svg" height="40" alt="c logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cplusplus/cplusplus-original.svg" height="40" alt="cplusplus logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" height="40" alt="python logo"  />
-  <img width="12" />
-</div>
-
-<h3 align="left">Libraries and Frameworks</h3>
-<div align="center">
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg" height="40" alt="pytorch logo"  />
-  <img width="12" />
-  <img src="https://img.icons8.com/?size=100&id=sop9ROXku5bb&format=png&color=000000" height="40" alt="huggingface logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/numpy/numpy-original.svg" height="40" alt="numpy logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg" height="40" alt="pandas logo"  />
+<h3 align="left">Tools, Libraries, Frameworks</h3>
+<div>
+  <ul>
+    <li>LangChain</li>
+    <li>fastAPI</li>
+    <li>OpenAI-Agents-sdk/CrewAI/Pydantic AI</li>
+    <li>Qdrant/Chroma/FAISS</li>
+  </ul>
 </div>
 
 # 📊 GitHub Stats:
