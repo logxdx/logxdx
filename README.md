@@ -1,36 +1,73 @@
-<h1 align='center'>Hi there 👋, I am Karan Deo Burnwal</h1>
-<h2 align='center'> <em><b>Software</b></em> & <em><b>AI Engineer</b></em>, <em><b>mentor</b></em>, <em><b>student</b></em>, <em><b>minimalist</b></em> </h2>
+<p>
+  <a href="https://v4-one-theta.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+      <img alt="Hi, I'm Karan. Research Engineer. I tinker with LLMs, agentic systems and the software around them." src="assets/hero-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
 
-- 🔭 Building **functional** agentic AI systems that transform static knowledge bases into dynamic intelligence.
-- 🌱 Working with Gaussian Mixture Models & CNNs.
--  📫 Reach me at logxdx158@gmail.com
-- 💼 My Profile on [LinkedIn](https://linkedin.com/in/karan-deo/)
+<h3>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/label-links-dark.svg">
+    <img alt="Quick links" src="assets/label-links-light.svg">
+  </picture>
+</h3>
 
-<h3 align="left">Connect with me</h3>
-<div align="center">
-  <a href="https://linkedin.com/in/karan-deo/" target="blank"><img align="center" src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/linked-in-alt.svg" alt="Karan Deo Burnwal" height="30" width="40" /></a>
-    <a href="https://www.instagram.com/_orphic.snaps_/" target="blank"><img align="center" src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/instagram.svg" alt="Karan Deo Burnwal" height="30" width="40" /></a>
-</div>
+- RAG & Knowledge Systems ([Zeta](https://v4-one-theta.vercel.app/projects/zeta-db), [Late interaction RAG](https://v4-one-theta.vercel.app/projects/late-interaction-visual-rag))
+- Agentic Systems ([pi agent setup](https://v4-one-theta.vercel.app/projects/pi-config), [My own Jarvis](https://v4-one-theta.vercel.app/blog/my-own-jarvis))
+- Decision Intelligence ([Data beats base](https://v4-one-theta.vercel.app/blog/data-beats-base))
+- Fine-tuning & RL ([One policy gradient](https://v4-one-theta.vercel.app/blog/one-policy-gradient))
 
-<h3 align="left">Tools, Libraries, Frameworks</h3>
-<div>
-  <ul>
-    <li>LangChain</li>
-    <li>fastAPI</li>
-    <li>OpenAI-Agents-sdk/CrewAI/Pydantic AI</li>
-    <li>Qdrant/Chroma/FAISS</li>
-  </ul>
-</div>
+<h3>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/label-work-dark.svg">
+    <img alt="Work Experience" src="assets/label-work-light.svg">
+  </picture>
+</h3>
 
-# 📊 GitHub Stats:
-<div align="center">
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=logxdx&theme=github_dark&hide_border=false" />
-</div>
-<div align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=logxdx&hide_title=true&show_icons=true&theme=transparent&locale=en&hide_border=true" height="160" />
-  <img src="https://github-readme-stats.vercel.app/api/top-langs?username=logxdx&locale=en&hide_title=true&layout=compact&card_width=320&langs_count=6&theme=transparent&hide_border=true" height="160" />
-</div>
+<p>
+  <a href="https://v4-one-theta.vercel.app/work">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/work-dark.svg">
+      <img alt="Attentive.ai, Research Engineer - I (May 2026 - Present). IIT Delhi, Research Intern with Prof. Brejesh Lall (May 2025 - Jul 2025)." src="assets/work-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
 
-<h3 align="center"><img src="https://quotes-github-readme.vercel.app/api?type=horizontal" /></h3>
+<h3>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/label-writing-dark.svg">
+    <img alt="Latest writing" src="assets/label-writing-light.svg">
+  </picture>
+</h3>
 
----
+<p>
+  <a href="https://v4-one-theta.vercel.app/blog/my-own-jarvis">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/post-my-own-jarvis-dark.svg">
+      <img alt="Making my own Jarvis" src="assets/post-my-own-jarvis-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
+
+<p>
+  <a href="https://v4-one-theta.vercel.app/blog/one-policy-gradient">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/post-one-policy-gradient-dark.svg">
+      <img alt="Every RL method for LLMs is the same policy gradient" src="assets/post-one-policy-gradient-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
+
+<h3>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/label-connect-dark.svg">
+    <img alt="Connect" src="assets/label-connect-light.svg">
+  </picture>
+</h3>
+
+Got a hard problem or a half-baked idea?<br>
+[Say hi](mailto:logxdx158@gmail.com). I reply faster than my models infer ;)
+
+[website](https://v4-one-theta.vercel.app/) / [linkedin](https://www.linkedin.com/in/karan-deo) / [x](https://x.com/_Karan_158)
