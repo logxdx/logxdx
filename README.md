@@ -1,7 +1,7 @@
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <a href="https://v4-one-theta.vercel.app/"><img alt="Hi, I'm Karan. Research Engineer. I tinker with LLMs, agentic systems and the software around them." src="assets/hero-light.svg" width="100%"></a>
+  <img alt="Hi, I'm Karan. Research Engineer. I tinker with LLMs, agentic systems and the software around them. Building something with LLMs? Let's make it smarter, or at least faster." src="assets/hero-light.svg" width="100%">
 </picture>
 </p>
 
@@ -27,7 +27,7 @@
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/work-dark.svg">
-  <a href="https://v4-one-theta.vercel.app/work"><img alt="Attentive.ai, Research Engineer - I (May 2026 - Present). IIT Delhi, Research Intern with Prof. Brejesh Lall (May 2025 - Jul 2025)." src="assets/work-light.svg" width="100%"></a>
+  <img alt="May 2026 - Present: Attentive.ai, Research Engineer - I. Building models for pre-construction. May 2025 - Jul 2025: IIT Delhi, Research Intern with Prof. Brejesh Lall. Enhanced LucaProt's protein function annotation by leveraging AlphaFold2's high-fidelity sequence-structure predictions using MSA based evolutionary reasoning." src="assets/work-light.svg" width="100%">
 </picture>
 </p>
 
@@ -38,19 +38,13 @@
 </picture>
 </h3>
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/post-my-own-jarvis-dark.svg">
-  <a href="https://v4-one-theta.vercel.app/blog/my-own-jarvis"><img alt="Making my own Jarvis" src="assets/post-my-own-jarvis-light.svg" width="100%"></a>
-</picture>
-</p>
+<sub>Nov 19, 2026 · Personal experiment</sub><br>
+[Making my own Jarvis](https://v4-one-theta.vercel.app/blog/my-own-jarvis)<br>
+How my pi agent grew from driving my niri desktop into a voice assistant that uses the computer, researches the web and asks a bigger model for help.
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/post-one-policy-gradient-dark.svg">
-  <a href="https://v4-one-theta.vercel.app/blog/one-policy-gradient"><img alt="Every RL method for LLMs is the same policy gradient" src="assets/post-one-policy-gradient-light.svg" width="100%"></a>
-</picture>
-</p>
+<sub>Oct 21, 2026</sub><br>
+[Every RL method for LLMs is the same policy gradient](https://v4-one-theta.vercel.app/blog/one-policy-gradient)<br>
+How REINFORCE, PPO, GRPO, DAPO, GSPO and CISPO all come from one policy-gradient formula, with each method changing one small piece of it.
 
 <h3>
 <picture>

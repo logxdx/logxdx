@@ -4,8 +4,9 @@ Text is shaped with HarfBuzz and written out as Geist outlines, because GitHub s
 SVGs as images and they cannot load web fonts. Every image is written twice, once for
 GitHub's light theme and once for its dark theme.
 
-The images are transparent so they sit on GitHub's own background; links that need to
-be clickable on their own (quick links, connect) stay in the README as markdown.
+The images are transparent so they sit on GitHub's own background. Anything that has to
+be a link stays in the README as markdown: GitHub only switches a <picture> to its dark
+source when the <img> is a direct child, so a themed image cannot carry its own link.
 
     uv run --no-project --with uharfbuzz --with fonttools python scripts/build.py
 """
@@ -84,14 +85,6 @@ def outline(name: str, face: Face, size: float, x: float, y: float) -> str:
     pen = SVGPathPen(face.glyphs, ntos=num)
     face.glyphs[name].draw(TransformPen(pen, (s, 0, 0, -s, x, y)))
     return pen.getCommands()
-
-
-def ellipsize(text, face, size, max_w) -> str:
-    if width(text, face, size) <= max_w:
-        return text
-    while text and width(text + "…", face, size) > max_w:
-        text = text[:-1].rstrip()
-    return text + "…"
 
 
 @dataclass
@@ -211,21 +204,6 @@ WORK = [
     },
 ]
 
-POSTS = [
-    {
-        "slug": "my-own-jarvis",
-        "eyebrow": "Nov 19, 2026 · Personal experiment",
-        "title": "Making my own Jarvis",
-        "description": "How my pi agent grew from driving my niri desktop into a voice assistant that uses the computer, researches the web and asks a bigger model for help.",
-    },
-    {
-        "slug": "one-policy-gradient",
-        "eyebrow": "Oct 21, 2026",
-        "title": "Every RL method for LLMs is the same policy gradient",
-        "description": "How REINFORCE, PPO, GRPO, DAPO, GSPO and CISPO all come from one policy-gradient formula, with each method changing one small piece of it.",
-    },
-]
-
 FIGURE = """
 <circle cx="200" cy="170" r="58"/>
 <path d="M176 116c10-14 30-18 44-8"/>
@@ -322,20 +300,6 @@ def work(c: Canvas, x, y, w) -> float:
     return y
 
 
-def post(c: Canvas, p, x, y, w) -> float:
-    """The site's ArrowCard at rest: eyebrow, ink title, one-line description, chevron."""
-    px = 16
-    c.text(p["eyebrow"], MONO, 12, x + px, y + 11, FAINT)
-    c.text(p["title"], SANS_SEMI, 16, x + px, y + 33)
-    c.text(ellipsize(p["description"], SANS, 14, w - px - 40), SANS, 14, x + px, y + 53, MUTED)
-    c.raw(
-        f'<g transform="translate({num(x + w - 32)} {num(y + 30 - 12)})" fill="none" '
-        f'stroke="{c.t["ink"]}" stroke-opacity="{MUTED}" stroke-width="2" stroke-linecap="round" '
-        'stroke-linejoin="round"><polyline points="12 5 19 12 12 19"/></g>'
-    )
-    return y + 60
-
-
 # ---------------------------------------------------------------- variants
 
 
@@ -345,7 +309,6 @@ def write(name: str, theme: str, content: str):
 
 
 def build(theme: str, t: dict):
-    """Transparent pieces placed between markdown links; text sits on GitHub's own background."""
     x, w = 0, WIDTH
 
     c = Canvas(t)
@@ -355,11 +318,6 @@ def build(theme: str, t: dict):
     c = Canvas(t)
     end = work(c, x, 0, w)
     write("work", theme, c.render(end + 4, "Work experience"))
-
-    for p in POSTS:
-        c = Canvas(t)
-        end = post(c, p, x - 16, 0, w + 16)
-        write(f"post-{p['slug']}", theme, c.render(end, p["title"]))
 
     for name, text in [
         ("label-links", "Quick links"),
