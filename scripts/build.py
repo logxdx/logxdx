@@ -1,8 +1,11 @@
-"""Render the profile README's SVG cards in the style of https://v4-one-theta.vercel.app/.
+"""Render the profile README's SVGs in the style of https://v4-one-theta.vercel.app/.
 
 Text is shaped with HarfBuzz and written out as Geist outlines, because GitHub shows
-SVGs as images and they cannot load web fonts. Each card is written twice, once for
+SVGs as images and they cannot load web fonts. Every image is written twice, once for
 GitHub's light theme and once for its dark theme.
+
+The images are transparent so they sit on GitHub's own background; links that need to
+be clickable on their own (quick links, connect) stay in the README as markdown.
 
     uv run --no-project --with uharfbuzz --with fonttools python scripts/build.py
 """
@@ -19,51 +22,36 @@ ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "scripts" / "fonts"
 OUT = ROOT / "assets"
 
-SITE = "https://v4-one-theta.vercel.app"
 WIDTH = 800  # close to the README column on desktop, so text renders near 1:1
 
-# Site palette: cream/charcoal page, body text at 50%, headings at 100%.
 THEMES = {
-    "light": {
-        "bg": "#F2F0E5",
-        "border": "rgba(0,0,0,0.08)",
-        "ink": "#000000",
-        "stroke": "rgba(0,0,0,0.55)",
-        "figure": "#1a1a1a",
-        "tint": "rgba(0,0,0,0.05)",
-    },
-    "dark": {
-        "bg": "#101010",
-        "border": "rgba(255,255,255,0.12)",
-        "ink": "#ffffff",
-        "stroke": "rgba(255,255,255,0.6)",
-        "figure": "#e8e5d8",
-        "tint": "rgba(255,255,255,0.05)",
-    },
+    "light": {"ink": "#000000", "stroke": "rgba(0,0,0,0.55)", "figure": "#1a1a1a"},
+    "dark": {"ink": "#ffffff", "stroke": "rgba(255,255,255,0.6)", "figure": "#e8e5d8"},
 }
 MUTED = 0.5  # text-black/50
 FAINT = 0.375  # opacity-75 on muted text
+RULE = 0.15  # link underlines
 
 
 # ---------------------------------------------------------------- type
 
 
 class Face:
-    def __init__(self, filename: str):
+    def __init__(self, key: str, filename: str):
         path = FONTS / filename
-        blob = hb.Blob.from_file_path(str(path))
-        self.hb = hb.Font(hb.Face(blob))
+        self.key = key
+        self.hb = hb.Font(hb.Face(hb.Blob.from_file_path(str(path))))
         self.tt = TTFont(str(path))
         self.glyphs = self.tt.getGlyphSet()
         self.order = self.tt.getGlyphOrder()
         self.upem = self.tt["head"].unitsPerEm
 
 
-SANS = Face("Geist-Regular.ttf")
-SANS_MEDIUM = Face("Geist-Medium.ttf")
-SANS_SEMI = Face("Geist-SemiBold.ttf")
-MONO = Face("GeistMono-Regular.ttf")
-MONO_SEMI = Face("GeistMono-SemiBold.ttf")
+SANS = Face("r", "Geist-Regular.ttf")
+SANS_MEDIUM = Face("m", "Geist-Medium.ttf")
+SANS_SEMI = Face("s", "Geist-SemiBold.ttf")
+MONO = Face("mr", "GeistMono-Regular.ttf")
+MONO_SEMI = Face("ms", "GeistMono-SemiBold.ttf")
 
 
 def shape(text: str, face: Face, size: float, tracking: float = 0.0):
@@ -98,11 +86,6 @@ def outline(name: str, face: Face, size: float, x: float, y: float) -> str:
     return pen.getCommands()
 
 
-def text_path(text, face, size, x, y, tracking=0.0) -> str:
-    glyphs, _ = shape(text, face, size, tracking)
-    return "".join(outline(n, face, size, x + gx, y - gy) for n, gx, gy in glyphs)
-
-
 def ellipsize(text, face, size, max_w) -> str:
     if width(text, face, size) <= max_w:
         return text
@@ -118,10 +101,8 @@ class Run:
     link: bool = False
 
 
-def layout_runs(runs: list[Run], size: float, max_w: float):
-    """Greedy word wrap over styled runs. Returns lines of (Run, x, word)."""
-    # Split runs into words, remembering whether a space came before each one, so
-    # "pre-construction" + "." stays one visual word.
+def wrap(runs: list[Run], size: float, max_w: float):
+    """Greedy word wrap over styled runs. Returns lines of (run, x, word, width)."""
     words, spaced = [], False
     for run in runs:
         for i, part in enumerate(run.text.split(" ")):
@@ -132,8 +113,7 @@ def layout_runs(runs: list[Run], size: float, max_w: float):
     lines, line, x = [], [], 0.0
     space = width(" ", SANS, size)
     for run, word, spaced in words:
-        face = SANS_SEMI if run.strong else SANS
-        w = width(word, face, size)
+        w = width(word, SANS, size)
         gap = space if (line and spaced) else 0.0
         if line and x + gap + w > max_w:
             lines.append(line)
@@ -145,124 +125,67 @@ def layout_runs(runs: list[Run], size: float, max_w: float):
     return lines
 
 
-# ---------------------------------------------------------------- svg
+# ---------------------------------------------------------------- canvas
 
 
-def svg(w: float, h: float, body: str, style: str = "", label: str = "") -> str:
-    title = f"<title>{label}</title>" if label else ""
-    css = f"<style>{style}@media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>" if style else ""
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{num(w)}" height="{num(h)}" '
-        f'viewBox="0 0 {num(w)} {num(h)}" role="img" aria-label="{label}">{title}{css}{body}</svg>\n'
-    )
+class Canvas:
+    """Collects SVG markup. Static glyphs are defined once and placed with <use>."""
 
+    def __init__(self, theme: dict):
+        self.t = theme
+        self.defs: dict[str, str] = {}
+        self.parts: list[str] = []
+        self.css = ""
 
-def card(w, h, t, rx=16) -> str:
-    return (
-        f'<rect x="0.5" y="0.5" width="{num(w - 1)}" height="{num(h - 1)}" rx="{rx}" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}"/>'
-    )
-
-
-def path(d, fill, opacity=1.0) -> str:
-    op = f' fill-opacity="{opacity}"' if opacity < 1 else ""
-    return f'<path d="{d}" fill="{fill}"{op}/>'
-
-
-def write(name: str, theme: str, content: str):
-    OUT.mkdir(exist_ok=True)
-    (OUT / f"{name}-{theme}.svg").write_text(content)
-
-
-# ---------------------------------------------------------------- cards
-
-FIGURE = """
-<circle cx="200" cy="170" r="58"/>
-<path d="M176 116c10-14 30-18 44-8"/>
-<path d="M170 168c6-9 18-9 24 0"/>
-<path d="M206 168c6-9 18-9 24 0"/>
-<path d="M176 192c12 18 36 18 48 0"/>
-<path d="M188 226l-4 40"/>
-<path d="M212 226l4 40"/>
-<path d="M170 268c18 16 42 16 60 0"/>
-<path d="M98 500c2-128 40-220 72-232"/>
-<path d="M230 268c28 8 52 44 62 92"/>
-<path d="M300 500c0-36-2-70-6-100"/>
-<path d="M292 360c22-34 34-70 36-102"/>
-<ellipse cx="332" cy="232" rx="15" ry="20" transform="rotate(14 332 232)"/>
-<path class="wave" d="M368 188c10 12 12 28 4 42" stroke-width="5"/>
-<path class="wave" d="M384 176c14 18 16 42 4 62" stroke-width="5"/>
-"""
-
-
-def hero(t) -> str:
-    """'Hi, I'm Karan.' and 'Research Engineer' drawn stroke-first like the site's StrokeText."""
-    pad, h = 48, 300
-    lines = [
-        ("Hi, I'm Karan.", SANS_SEMI, 44, pad + 44, 0.0),
-        ("Research Engineer", SANS_MEDIUM, 24, pad + 44 + 52, 0.5),
-    ]
-    draw, stagger, i = 1.4, 0.035, 0
-    glyph_paths = []
-    for text, face, size, baseline, delay in lines:
-        glyphs, _ = shape(text, face, size, -0.5)
-        for k, (n, gx, gy) in enumerate(glyphs):
-            d = outline(n, face, size, pad + gx, baseline - gy)
+    def glyph_id(self, name, face, size) -> str | None:
+        key = f"{face.key}{num(size)}-{name}".replace(".", "_")
+        if key not in self.defs:
+            d = outline(name, face, size, 0, 0)
             if not d:
-                continue
-            start = delay + k * stagger
-            fill_at = start + 0.15 + draw * 0.45
-            glyph_paths.append(
-                f'<path pathLength="1" d="{d}" style="animation-delay:{start:.3f}s,{fill_at:.3f}s"/>'
-            )
-            i += 1
+                return None
+            self.defs[key] = f'<path id="{key}" d="{d}"/>'
+        return key
 
-    intro_y = pad + 44 + 52 + 28 + 26
-    intro = [
-        "I tinker with LLMs, agentic systems and the software around them.",
-        "Building something with LLMs? Let's make it smarter, or at least faster.",
-    ]
-    body = "".join(
-        path(text_path(s, SANS, 16, pad, intro_y + j * 28), t["ink"], MUTED) for j, s in enumerate(intro)
-    )
+    def text(self, text, face, size, x, y, opacity=1.0, tracking=0.0, underline=False) -> float:
+        glyphs, w = shape(text, face, size, tracking)
+        uses = []
+        for name, gx, gy in glyphs:
+            gid = self.glyph_id(name, face, size)
+            if gid:
+                uses.append(f'<use xlink:href="#{gid}" x="{num(x + gx)}" y="{num(y - gy)}"/>')
+        op = f' fill-opacity="{opacity}"' if opacity < 1 else ""
+        self.parts.append(f'<g fill="{self.t["ink"]}"{op}>{"".join(uses)}</g>')
+        if underline:
+            self.rule(x, y + 3.5, w)
+        return w
 
-    # The waving line figure from the site's profile card, drawn in after the heading.
-    fig_h = 236
-    fig_scale = fig_h / 500
-    fig_x = WIDTH - pad - 400 * fig_scale + 8
-    fig_y = h - fig_h
-    figure = (
-        f'<g class="fig" transform="translate({num(fig_x)} {num(fig_y)}) scale({fig_scale:.4f})" '
-        f'fill="none" stroke="{t["figure"]}" stroke-width="7" stroke-linecap="round" '
-        f'stroke-linejoin="round">'
-        + FIGURE.replace("<path ", '<path pathLength="1" ')
-        .replace("<circle ", '<circle pathLength="1" ')
-        .replace("<ellipse ", '<ellipse pathLength="1" ')
-        + "</g>"
-    )
+    def rule(self, x, y, w, opacity=RULE):
+        self.parts.append(
+            f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="1" '
+            f'fill="{self.t["ink"]}" fill-opacity="{opacity}"/>'
+        )
 
-    style = (
-        f".st path{{fill:{t['ink']};stroke:{t['stroke']};stroke-width:1;stroke-dasharray:1 1;"
-        "animation:draw 1.4s cubic-bezier(.33,1,.68,1) both,fill .7s ease-out both}"
-        "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
-        "@keyframes fill{from{fill-opacity:0}to{fill-opacity:1}}"
-        ".fig>*{stroke-dasharray:1 1;animation:draw 1.6s cubic-bezier(.65,0,.35,1) .9s both}"
-        ".fig .wave{animation:draw .5s ease-out 2.3s both,wave 1.2s ease-in-out 2.8s 3}"
-        "@keyframes wave{50%{opacity:.2}}"
-        ".intro{animation:rise .5s ease-out both}.intro+.intro{animation-delay:.15s}"
-        "@keyframes rise{from{opacity:0;transform:translateY(12px)}}"
-    )
-    intro_g = (
-        f'<g class="intro" style="animation-delay:1.1s">{body}</g>'
-    )
-    content = card(WIDTH, h, t) + f'<g class="st">{"".join(glyph_paths)}</g>' + intro_g + figure
-    return svg(WIDTH, h, content, style, "Hi, I'm Karan. Research Engineer.")
+    def raw(self, markup: str):
+        self.parts.append(markup)
+
+    def render(self, h: float, label: str, w: float = WIDTH) -> str:
+        css = ""
+        if self.css:
+            css = f"<style>{self.css}@media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>"
+        defs = f'<defs>{"".join(self.defs.values())}</defs>' if self.defs else ""
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+            f'width="{num(w)}" height="{num(h)}" viewBox="0 0 {num(w)} {num(h)}" '
+            f'role="img" aria-label="{label}"><title>{label}</title>{css}{defs}{"".join(self.parts)}</svg>\n'
+        )
 
 
-def label(text: str, t) -> str:
-    _, w = shape(text, MONO_SEMI, 16)
-    return svg(w + 2, 24, path(text_path(text, MONO_SEMI, 16, 0, 18), t["ink"]), label=text)
+# ---------------------------------------------------------------- content
 
+INTRO = [
+    "I tinker with LLMs, agentic systems and the software around them.",
+    "Building something with LLMs? Let's make it smarter, or at least faster.",
+]
 
 WORK = [
     {
@@ -288,34 +211,6 @@ WORK = [
     },
 ]
 
-
-def work(t) -> str:
-    pad, inner = 32, WIDTH - 64
-    parts, y = [], pad
-    for n, job in enumerate(WORK):
-        if n:
-            y += 16
-        parts.append(path(text_path(job["dates"], MONO, 14, pad, y + 15), t["ink"], FAINT))
-        y += 20
-        parts.append(path(text_path(job["company"], MONO_SEMI, 16, pad, y + 18), t["ink"]))
-        y += 24
-        parts.append(path(text_path(job["role"], MONO, 14, pad, y + 15), t["ink"], FAINT))
-        y += 20 + 4
-        for line in layout_runs(job["about"], 16, inner):
-            base = y + 20
-            for run, x, word, w in line:
-                face = SANS_SEMI if run.strong else SANS
-                parts.append(path(text_path(word, face, 16, pad + x, base), t["ink"], 1 if run.strong else MUTED))
-                if run.link:
-                    parts.append(
-                        f'<rect x="{num(pad + x)}" y="{num(base + 3)}" width="{num(w)}" height="1" '
-                        f'fill="{t["ink"]}" fill-opacity="0.2"/>'
-                    )
-            y += 28
-    h = y + pad - 4
-    return svg(WIDTH, h, card(WIDTH, h, t) + "".join(parts), label="Work experience")
-
-
 POSTS = [
     {
         "slug": "my-own-jarvis",
@@ -331,37 +226,158 @@ POSTS = [
     },
 ]
 
+FIGURE = """
+<circle cx="200" cy="170" r="58"/>
+<path d="M176 116c10-14 30-18 44-8"/>
+<path d="M170 168c6-9 18-9 24 0"/>
+<path d="M206 168c6-9 18-9 24 0"/>
+<path d="M176 192c12 18 36 18 48 0"/>
+<path d="M188 226l-4 40"/>
+<path d="M212 226l4 40"/>
+<path d="M170 268c18 16 42 16 60 0"/>
+<path d="M98 500c2-128 40-220 72-232"/>
+<path d="M230 268c28 8 52 44 62 92"/>
+<path d="M300 500c0-36-2-70-6-100"/>
+<path d="M292 360c22-34 34-70 36-102"/>
+<ellipse cx="332" cy="232" rx="15" ry="20" transform="rotate(14 332 232)"/>
+<path class="wave" d="M368 188c10 12 12 28 4 42" stroke-width="5"/>
+<path class="wave" d="M384 176c14 18 16 42 4 62" stroke-width="5"/>
+"""
 
-def post(p, t) -> str:
-    """The site's ArrowCard, shown in its hover state: tinted surface, ink title, full arrow."""
-    h, px = 88, 20
-    text_w = WIDTH - px - 56
-    desc = ellipsize(p["description"], SANS, 14, text_w)
-    body = (
-        card(WIDTH, h, t, rx=12)
-        + path(text_path(p["eyebrow"], MONO, 12, px, 30), t["ink"], FAINT)
-        + path(text_path(p["title"], SANS_SEMI, 16, px, 54), t["ink"])
-        + path(text_path(desc, SANS, 14, px, 74), t["ink"], MUTED)
-        + f'<g transform="translate({WIDTH - 44} {h / 2 - 12})" fill="none" stroke="{t["ink"]}" '
-        'stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-        '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></g>'
+HERO_CSS = (
+    ".st path{{fill:{ink};stroke:{stroke};stroke-width:1;stroke-dasharray:1 1;"
+    "animation:draw 1.4s cubic-bezier(.33,1,.68,1) both,fill .7s ease-out both}}"
+    "@keyframes draw{{from{{stroke-dashoffset:1}}to{{stroke-dashoffset:0}}}}"
+    "@keyframes fill{{from{{fill-opacity:0}}to{{fill-opacity:1}}}}"
+    ".fig>*{{stroke-dasharray:1 1;animation:draw 1.6s cubic-bezier(.65,0,.35,1) .9s both}}"
+    ".fig .wave{{animation:draw .5s ease-out 2.3s both,wave 1.2s ease-in-out 2.8s 3}}"
+    "@keyframes wave{{50%{{opacity:.2}}}}"
+    ".rise{{animation:rise .6s ease-out 1.1s both}}"
+    "@keyframes rise{{from{{opacity:0;transform:translateY(12px)}}}}"
+)
+
+
+# ---------------------------------------------------------------- sections
+
+
+def figure(c: Canvas, right, bottom, h, animate=True):
+    """The waving line figure from the site's profile card, drawn in after the heading."""
+    scale = h / 500
+    cls = ' class="fig"' if animate else ""
+    c.raw(
+        f'<g{cls} transform="translate({num(right - 400 * scale)} {num(bottom - h)}) scale({scale:.4f})" '
+        f'fill="none" stroke="{c.t['figure']}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">'
+        + FIGURE.replace("<path ", '<path pathLength="1" ')
+        .replace("<circle ", '<circle pathLength="1" ')
+        .replace("<ellipse ", '<ellipse pathLength="1" ')
+        + "</g>"
     )
-    return svg(WIDTH, h, body, label=p["title"])
+
+# Each section draws onto a canvas from (x, y) within a column of width w and
+# returns the y where it ends. Sizes and spacing follow the site's Tailwind classes.
+
+
+def hero(c: Canvas, x, y, w, with_figure=True) -> float:
+    """'Hi, I'm Karan.' and 'Research Engineer' drawn stroke-first like the site's StrokeText."""
+    t = c.t
+    c.css += HERO_CSS.format(ink=t["ink"], stroke=t["stroke"])
+    glyph_paths = []
+    lines = [("Hi, I'm Karan.", SANS_SEMI, 44, y + 44, 0.0), ("Research Engineer", SANS_MEDIUM, 24, y + 96, 0.5)]
+    for text, face, size, baseline, delay in lines:
+        for k, (name, gx, gy) in enumerate(shape(text, face, size, -0.5)[0]):
+            d = outline(name, face, size, x + gx, baseline - gy)
+            if d:
+                start = delay + k * 0.035
+                glyph_paths.append(
+                    f'<path pathLength="1" d="{d}" style="animation-delay:{start:.3f}s,{start + 0.78:.3f}s"/>'
+                )
+    c.raw(f'<g class="st">{"".join(glyph_paths)}</g>')
+
+    intro_y = y + 96 + 20 + 28  # space-y-5 below the subtitle, then 16px text on 28px lines
+    c.raw('<g class="rise">')
+    for i, line in enumerate(INTRO):
+        c.text(line, SANS, 16, x, intro_y + i * 28, MUTED)
+    c.raw("</g>")
+    end = intro_y + 28 + 8
+
+    if with_figure:
+        figure(c, x + w, end, 236)
+    return end
+
+
+def work(c: Canvas, x, y, w) -> float:
+    """Dates, company, role, then a plain muted description. Only the company is strong,
+    so each job reads as one block led by its name."""
+    for n, job in enumerate(WORK):
+        if n:
+            y += 24
+        c.text(job["dates"], MONO, 14, x, y + 15, FAINT)
+        c.text(job["company"], MONO_SEMI, 16, x, y + 38)
+        c.text(job["role"], MONO, 14, x, y + 59, FAINT)
+        y += 68
+        for line in wrap(job["about"], 16, w):
+            for run, wx, word, ww in line:
+                c.text(word, SANS, 16, x + wx, y + 20, MUTED, underline=run.link)
+            y += 28
+    return y
+
+
+def post(c: Canvas, p, x, y, w) -> float:
+    """The site's ArrowCard at rest: eyebrow, ink title, one-line description, chevron."""
+    px = 16
+    c.text(p["eyebrow"], MONO, 12, x + px, y + 11, FAINT)
+    c.text(p["title"], SANS_SEMI, 16, x + px, y + 33)
+    c.text(ellipsize(p["description"], SANS, 14, w - px - 40), SANS, 14, x + px, y + 53, MUTED)
+    c.raw(
+        f'<g transform="translate({num(x + w - 32)} {num(y + 30 - 12)})" fill="none" '
+        f'stroke="{c.t["ink"]}" stroke-opacity="{MUTED}" stroke-width="2" stroke-linecap="round" '
+        'stroke-linejoin="round"><polyline points="12 5 19 12 12 19"/></g>'
+    )
+    return y + 60
+
+
+# ---------------------------------------------------------------- variants
+
+
+def write(name: str, theme: str, content: str):
+    OUT.mkdir(exist_ok=True)
+    (OUT / f"{name}-{theme}.svg").write_text(content)
+
+
+def build(theme: str, t: dict):
+    """Transparent pieces placed between markdown links; text sits on GitHub's own background."""
+    x, w = 0, WIDTH
+
+    c = Canvas(t)
+    end = hero(c, x + 4, 8, w - 8)
+    write("hero", theme, c.render(end + 8, "Hi, I'm Karan. Research Engineer."))
+
+    c = Canvas(t)
+    end = work(c, x, 0, w)
+    write("work", theme, c.render(end + 4, "Work experience"))
+
+    for p in POSTS:
+        c = Canvas(t)
+        end = post(c, p, x - 16, 0, w + 16)
+        write(f"post-{p['slug']}", theme, c.render(end, p["title"]))
+
+    for name, text in [
+        ("label-links", "Quick links"),
+        ("label-work", "Work Experience"),
+        ("label-writing", "Latest writing"),
+        ("label-connect", "Connect"),
+    ]:
+        c = Canvas(t)
+        c.text(text, MONO_SEMI, 16, 0, 42)
+        # Labels keep their natural width so they don't scale with the column.
+        write(name, theme, c.render(48, text, w=width(text, MONO_SEMI, 16) + 2))
 
 
 def main():
+    for old in OUT.glob("*.svg"):
+        old.unlink()
     for theme, t in THEMES.items():
-        write("hero", theme, hero(t))
-        write("work", theme, work(t))
-        for p in POSTS:
-            write(f"post-{p['slug']}", theme, post(p, t))
-        for name, text in [
-            ("label-links", "Quick links"),
-            ("label-work", "Work Experience"),
-            ("label-writing", "Latest writing"),
-            ("label-connect", "Connect"),
-        ]:
-            write(name, theme, label(text, t))
+        build(theme, t)
     print("wrote", len(list(OUT.glob("*.svg"))), "files to", OUT.relative_to(ROOT))
 
 
